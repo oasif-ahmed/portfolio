@@ -1,7 +1,13 @@
 import { MongoClient, MongoClientOptions } from "mongodb";
 
 const uri = process.env.MONGODB_URI;
-const options: MongoClientOptions = {};
+const options: MongoClientOptions = {
+  // Fail fast when MongoDB is unreachable (e.g. bad URI, IP not allowlisted).
+  // Without this, the driver defaults to ~30s server selection, which makes
+  // pages feel stuck even though our actions have their own timeout races.
+  serverSelectionTimeoutMS: 5000,
+  connectTimeoutMS: 5000,
+};
 
 let clientPromise: Promise<MongoClient>;
 
