@@ -1,3 +1,4 @@
+import { ViewTransition } from "react";
 import { getProjects } from "@/actions/projects";
 import { getCertificates } from "@/actions/certificates";
 import { getSkills } from "@/actions/skills";
@@ -109,44 +110,46 @@ export default async function Home() {
   }));
 
   return (
-    <div className="flex flex-1">
-      <SidebarPortfolioTemplate
-        className="flex-1"
-        name="Oasif Ahmed Rikto"
-        role="Full-Stack Software Engineer"
-        headline="Full-Stack Software Engineer"
-        tagline="I love building scalable distributed backends, robust web platforms, and refined developer tooling with clean engineering craft."
-        email="oasifrikto@gmail.com"
-        avatarSrc="/profile.png"
-        signatureSrc="/signature.png"
-        details={[
-          { icon: "pin", label: "Dhaka, BD" },
-          { icon: "briefcase", label: "Available for Impact Roles" },
-        ]}
-        socials={[
-          { label: "LinkedIn", href: "https://www.linkedin.com/in/oasif-ahmed-rikto-30610b354/", icon: "linkedin" },
-          { label: "GitHub", href: "https://github.com/oasif-ahmed", icon: "github" },
-        ]}
-        skills={groupedSkills}
-        books={dbBooks.map((b) => ({ title: b.title, color: b.color }))}
-        booksNote="what I am currently exploring"
-        keySkills={["Express", "Node", "Postgres", "Prisma ORM", "Next.js", "MongoDB", "Redis"]}
-        about={[
-          "A passionate Full Stack Developer focused on building modern, scalable, and user-friendly web applications.",
-          "Experienced in backend engineering with Node.js, Express.js, PostgreSQL, and Prisma ORM, alongside responsive frontend interfaces using React.js, Next.js, and TypeScript.",
-        ]}
-        certificates={dbCerts}
-        githubActivity={dbGithub}
-        cvUrl={dbResumeUrl}
-        cvNote="my curriculum vitae"
-        educationIntro="Final year of my bachelor's. My classes are done, so I can work full-time between my last two exams."
-        education={dbEducation}
-        languages={dbLanguages}
-        labels={{ experience: "Projects", viewExperience: "View Projects" }}
-        experience={experienceData}
-        projectImages={projectImagesMap}
-        accent="#e5553b"
-      />
-    </div>
+    <ViewTransition enter="lc-enter" default="none">
+      <div className="flex flex-1">
+        <SidebarPortfolioTemplate
+          className="flex-1"
+          name="Oasif Ahmed Rikto"
+          role="Full-Stack Software Engineer"
+          headline="Full-Stack Software Engineer"
+          tagline="I love building scalable distributed backends, robust web platforms, and refined developer tooling with clean engineering craft."
+          email="oasifrikto@gmail.com"
+          avatarSrc="/profile.png"
+          signatureSrc="/signature.png"
+          details={[
+            { icon: "pin", label: "Dhaka, BD" },
+            { icon: "briefcase", label: "Available for Impact Roles" },
+          ]}
+          socials={[
+            { label: "LinkedIn", href: "https://www.linkedin.com/in/oasif-ahmed-rikto-30610b354/", icon: "linkedin" },
+            { label: "GitHub", href: "https://github.com/oasif-ahmed", icon: "github" },
+          ]}
+          skills={groupedSkills}
+          books={dbBooks.map((b) => ({ title: b.title, color: b.color }))}
+          booksNote="what I am currently exploring"
+          keySkills={["Express", "Node", "Postgres", "Prisma ORM", "Next.js", "MongoDB", "Redis"]}
+          about={[
+            "A passionate Full Stack Developer focused on building modern, scalable, and user-friendly web applications.",
+            "Experienced in backend engineering with Node.js, Express.js, PostgreSQL, and Prisma ORM, alongside responsive frontend interfaces using React.js, Next.js, and TypeScript.",
+          ]}
+          certificates={dbCerts}
+          githubActivity={dbGithub}
+          cvUrl={dbResumeUrl}
+          cvNote="my curriculum vitae"
+          educationIntro="Final year of my bachelor's. My classes are done, so I can work full-time between my last two exams."
+          education={dbEducation}
+          languages={dbLanguages}
+          labels={{ experience: "Projects", viewExperience: "View Projects" }}
+          experience={experienceData}
+          projectImages={projectImagesMap}
+          accent="#e5553b"
+        />
+      </div>
+    </ViewTransition>
   );
 }

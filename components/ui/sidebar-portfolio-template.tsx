@@ -1723,7 +1723,14 @@ export default function SidebarPortfolioTemplate({
   const seq = React.useRef(0)
   const timers = React.useRef([] as number[])
 
-  const [mode, setMode] = React.useState<SptTheme>(theme)
+  const [mode, setMode] = React.useState<SptTheme>(() => {
+    if (typeof window === "undefined") return theme
+    try {
+      const saved = window.localStorage.getItem("portfolio-theme")
+      if (saved === "light" || saved === "white" || saved === "dark") return saved
+    } catch {}
+    return theme
+  })
   const [reduced, setReduced] = React.useState(null as boolean | null)
   const [now, setNow] = React.useState(null as Date | null)
   const [active, setActive] = React.useState(null as Key | null)
@@ -1787,7 +1794,13 @@ export default function SidebarPortfolioTemplate({
   if (shown) last.current = shown
   const card = shown ?? last.current
 
-  React.useEffect(() => setMode(theme), [theme])
+  React.useLayoutEffect(() => {
+    if (rootRef.current) rootRef.current.dataset.theme = mode
+    try {
+      window.localStorage.setItem("portfolio-theme", mode)
+      document.documentElement.dataset.portfolioTheme = mode
+    } catch {}
+  }, [mode])
 
   const later = (fn: () => void, ms: number) => {
     timers.current.push(window.setTimeout(fn, ms))
@@ -2062,6 +2075,7 @@ export default function SidebarPortfolioTemplate({
       ref={rootRef}
       className={"spt-root " + className}
       data-theme={mode}
+      suppressHydrationWarning
       data-motion={reduced === false ? "on" : "off"}
       style={
         {

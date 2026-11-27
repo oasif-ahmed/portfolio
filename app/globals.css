@@ -12,15 +12,325 @@
   --font-mono: var(--font-geist-mono);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #15110e;
-    --foreground: #f1ebe3;
-  }
-}
-
+/* The portfolio defaults to its cream paper in every system theme. */
 body {
   background: var(--background);
   color: var(--foreground);
   font-family: Arial, Helvetica, sans-serif;
+}
+
+/* Keep the page itself in the theme the visitor last chose. */
+html[data-portfolio-theme="white"] body {
+  background: #ffffff;
+  color: #1f1512;
+}
+
+html[data-portfolio-theme="dark"] body {
+  background: #15110e;
+  color: #f1ebe3;
+}
+
+/* Number-clock loading screen — uses the portfolio's default cream paper. */
+.lc-overlay {
+  --lc-paper: #f7f2e7;
+  --lc-ink: #1f1512;
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: grid;
+  place-items: center;
+  background: var(--lc-paper);
+  color: var(--lc-ink);
+  animation: lc-appear 240ms ease-out both;
+}
+
+/* Loader and refresh skeleton follow the saved portfolio theme. */
+html[data-portfolio-theme="white"] .lc-overlay {
+  --lc-paper: #ffffff;
+  --lc-ink: #1f1512;
+}
+
+html[data-portfolio-theme="dark"] .lc-overlay {
+  --lc-paper: #15110e;
+  --lc-ink: #f1ebe3;
+}
+
+/* First load: number clock. Refresh: portfolio-shaped skeleton. */
+html[data-portfolio-seen="1"] .lc-stack {
+  display: none;
+}
+
+html[data-portfolio-seen="1"] .lc-skeleton {
+  display: grid;
+}
+
+.lc-stack {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: clamp(18px, 3vh, 28px);
+}
+
+.lc-label {
+  font-family: var(--font-geist-mono), ui-monospace, monospace;
+  font-size: 11px;
+  letter-spacing: 0.32em;
+  text-transform: uppercase;
+  color: color-mix(in oklab, var(--lc-ink) 52%, var(--lc-paper));
+}
+
+.lc-clock {
+  display: flex;
+  align-items: center;
+  font-family: var(--font-geist-mono), ui-monospace, monospace;
+  font-size: clamp(4.5rem, 18vw, 9.5rem);
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+  letter-spacing: -0.04em;
+}
+
+.lc-digit {
+  position: relative;
+  display: block;
+  width: 0.64em;
+  height: 1em;
+  overflow: hidden;
+}
+
+.lc-digit + .lc-digit {
+  margin-left: 0.015em;
+}
+
+.lc-digit--dim {
+  opacity: 0.42;
+}
+
+.lc-strip {
+  display: flex;
+  flex-direction: column;
+  will-change: transform;
+  animation: lc-roll var(--lc-speed) steps(10, end) infinite;
+}
+
+.lc-strip > span {
+  display: grid;
+  place-items: center;
+  flex: 0 0 1em;
+  height: 1em;
+}
+
+.lc-track {
+  position: relative;
+  display: block;
+  width: min(224px, 56vw);
+  height: 2px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: color-mix(in oklab, var(--lc-ink) 12%, var(--lc-paper));
+}
+
+.lc-track::after {
+  content: "";
+  position: absolute;
+  inset-block: 0;
+  left: 0;
+  width: 38%;
+  border-radius: inherit;
+  background: #e5553b;
+  animation: lc-sweep 1.1s cubic-bezier(0.5, 0, 0.5, 1) infinite;
+}
+
+/* Refresh skeleton — mirrors the real sidebar + reading column. */
+.lc-skeleton {
+  display: none;
+  position: absolute;
+  inset: 0;
+  grid-template-columns: minmax(260px, 300px) minmax(0, 1fr);
+  background: var(--lc-paper);
+}
+
+.sk {
+  position: relative;
+  display: block;
+  overflow: hidden;
+  border-radius: 3px;
+  background: color-mix(in oklab, var(--lc-ink) 7%, var(--lc-paper));
+}
+
+.sk::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  transform: translateX(-100%);
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.65), transparent);
+  animation: sk-shimmer 1.5s ease-in-out infinite;
+}
+
+.sk-w-25 { width: 25%; }
+.sk-w-30 { width: 30%; }
+.sk-w-40 { width: 40%; }
+
+/* sidebar */
+.sk-side {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  padding: 26px 26px 26px 28px;
+  border-right: 1px solid color-mix(in oklab, var(--lc-ink) 11%, var(--lc-paper));
+  overflow: hidden;
+}
+
+.sk-side-top { display: grid; grid-template-columns: 1fr; }
+.sk-avatar { width: 76px; height: 76px; margin-bottom: 18px; }
+.sk-side-id { display: flex; flex-direction: column; gap: 8px; }
+.sk-name { height: 24px; width: 88%; }
+.sk-role { height: 10px; width: 62%; }
+.sk-lines { display: flex; flex-direction: column; gap: 9px; }
+.sk-line { height: 9px; }
+.sk-bio { margin-top: -4px; }
+.sk-socials { display: flex; gap: 8px; margin-top: -6px; }
+.sk-social { width: 32px; height: 32px; border-radius: 6px; }
+.sk-signature { width: 150px; height: 46px; margin-top: -6px; border-radius: 6px; }
+
+.sk-rule {
+  width: 100%;
+  height: 1px;
+  border-radius: 0;
+  background: color-mix(in oklab, var(--lc-ink) 11%, var(--lc-paper));
+}
+
+.sk-rule::after { display: none; }
+.sk-details { display: flex; flex-direction: column; gap: 9px; }
+.sk-detail { width: 72%; height: 10px; }
+.sk-detail-short { width: 58%; }
+
+.sk-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 12px;
+  border: 1px solid color-mix(in oklab, var(--lc-ink) 9%, var(--lc-paper));
+  border-radius: 6px;
+  background: color-mix(in oklab, var(--lc-ink) 3%, var(--lc-paper));
+}
+
+.sk-books { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; align-items: end; height: 54px; }
+.sk-book { height: var(--h, 44px); border-radius: 2px; }
+.sk-book:nth-child(1) { --h: 38px; }
+.sk-book:nth-child(2) { --h: 50px; }
+.sk-book:nth-child(3) { --h: 44px; }
+.sk-book:nth-child(4) { --h: 54px; }
+.sk-heat { display: grid; grid-template-columns: repeat(21, 1fr); gap: 2px; }
+.sk-cell { width: 100%; aspect-ratio: 1; border-radius: 1.5px; }
+
+.sk-side-foot { display: grid; grid-template-columns: 1fr 44px; gap: 6px; margin-top: auto; }
+.sk-button { height: 42px; background: color-mix(in oklab, var(--lc-ink) 82%, var(--lc-paper)); }
+.sk-square { height: 42px; }
+.sk-dashboard { grid-column: 1 / -1; justify-self: center; width: 64px; height: 8px; opacity: 0.5; }
+
+/* reading column */
+.sk-main { display: flex; flex-direction: column; min-width: 0; overflow: hidden; }
+.sk-nav {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 12px;
+  height: 62px;
+  padding: 0 44px;
+  border-bottom: 1px solid color-mix(in oklab, var(--lc-ink) 11%, var(--lc-paper));
+}
+.sk-mark { width: 28px; height: 28px; border-radius: 50%; }
+.sk-nav-links { display: flex; flex: 1; gap: 8px; min-width: 0; }
+.sk-navlink { width: 52px; height: 10px; border-radius: 999px; }
+.sk-navlink:nth-child(n + 4) { opacity: 0.6; }
+.sk-theme { width: 34px; height: 34px; border-radius: 50%; }
+.sk-navbtn { width: 96px; height: 34px; background: color-mix(in oklab, var(--lc-ink) 82%, var(--lc-paper)); }
+
+.sk-col { width: 100%; max-width: 600px; margin: 0 auto; padding: 0 44px; overflow: hidden; }
+.sk-hero { display: grid; justify-items: center; padding: 44px 0 52px; }
+.sk-art { width: 276px; height: 184px; border-radius: 12px; }
+.sk-h1 { width: 100%; height: 88px; margin: 18px 0 12px; }
+.sk-tagline { width: 86%; margin-bottom: 22px; }
+.sk-cta { width: 200px; height: 40px; }
+
+.sk-section {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 40px 0;
+  border-top: 1px solid color-mix(in oklab, var(--lc-ink) 11%, var(--lc-paper));
+}
+.sk-h2 { height: 26px; margin-bottom: 6px; }
+.sk-role { display: flex; flex-direction: column; gap: 9px; padding: 6px 0; }
+.sk-role-head { flex-direction: row; justify-content: space-between; }
+.sk-role-head .sk-line { height: 14px; }
+
+@keyframes sk-shimmer {
+  to { transform: translateX(100%); }
+}
+
+@media (max-width: 880px) {
+  .lc-skeleton { grid-template-columns: 1fr; }
+  .sk-side { display: none; }
+  .sk-nav, .sk-col { padding: 0 20px; }
+}
+
+@keyframes lc-roll {
+  from { transform: translateY(0); }
+  to { transform: translateY(-10em); }
+}
+
+@keyframes lc-sweep {
+  from { transform: translateX(-100%); }
+  to { transform: translateX(365%); }
+}
+
+@keyframes lc-appear {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+/* Handoff: the clock clears quickly, the portfolio settles in gently. */
+::view-transition-old(.lc-exit) {
+  animation: lc-loader-out 200ms ease-in both;
+}
+
+::view-transition-new(.lc-enter) {
+  animation: lc-portfolio-in 460ms cubic-bezier(0.22, 1, 0.36, 1) 120ms both;
+}
+
+@keyframes lc-loader-out {
+  to {
+    opacity: 0;
+    transform: scale(1.015);
+    filter: blur(5px);
+  }
+}
+
+@keyframes lc-portfolio-in {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+    filter: blur(3px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+    filter: blur(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lc-overlay,
+  .lc-strip,
+  .lc-track::after,
+  .sk::after {
+    animation: none;
+  }
+
+  ::view-transition-old(.lc-exit),
+  ::view-transition-new(.lc-enter) {
+    animation: none;
+  }
 }
