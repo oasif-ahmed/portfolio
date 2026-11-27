@@ -1,6 +1,6 @@
 "use server";
 
-import clientPromise from "@/lib/mongodb";
+import clientPromise, { isAbortError, withMongoTimeout } from "@/lib/mongodb";
 import { ObjectId } from "mongodb";
 import { connection } from "next/server";
 import { revalidatePath } from "next/cache";
@@ -20,21 +20,19 @@ export interface CustomProject {
 
 const DB_NAME = "portfolio";
 const COLLECTION_NAME = "projects";
-const MONGO_TIMEOUT = 5000;
+const MONGO_TIMEOUT = 15000;
 
 export async function getProjects() {
   try {
     await connection();
 
-    const client = await Promise.race([
-      clientPromise,
-      new Promise<never>((_, reject) => 
-        setTimeout(() => reject(new Error("MongoDB connection timeout")), MONGO_TIMEOUT)
-      )
-    ]);
-    
+    const client = await withMongoTimeout(clientPromise, MONGO_TIMEOUT, "MongoDB connection");
     const db = client.db(DB_NAME);
-    const projects = await db.collection(COLLECTION_NAME).find({}).sort({ order: 1, _id: 1 }).toArray();
+    const projects = await withMongoTimeout(
+      db.collection(COLLECTION_NAME).find({}).sort({ order: 1, _id: 1 }).maxTimeMS(MONGO_TIMEOUT).toArray(),
+      MONGO_TIMEOUT,
+      "MongoDB projects query"
+    );
 
     return projects.map((p, index) => ({
       id: p._id.toString(),
@@ -49,7 +47,7 @@ export async function getProjects() {
     }));
   } catch (e) {
     if (process.env.NODE_ENV === "development") {
-      console.debug("MongoDB not available, using fallback projects:", e);
+      if (!isAbortError(e)) console.debug("MongoDB not available, using fallback projects:", e);
     }
     return null;
   }
@@ -57,12 +55,7 @@ export async function getProjects() {
 
 export async function reorderProjects(orderedIds: string[]) {
   try {
-    const client = await Promise.race([
-      clientPromise,
-      new Promise<never>((_, reject) => 
-        setTimeout(() => reject(new Error("MongoDB connection timeout")), MONGO_TIMEOUT)
-      )
-    ]);
+    const client = await withMongoTimeout(clientPromise, MONGO_TIMEOUT, "MongoDB connection");
     const db = client.db(DB_NAME);
     const operations = orderedIds.map((id, index) => ({
       updateOne: {
@@ -84,12 +77,7 @@ export async function reorderProjects(orderedIds: string[]) {
 
 export async function addProject(project: Omit<CustomProject, "id" | "_id">) {
   try {
-    const client = await Promise.race([
-      clientPromise,
-      new Promise<never>((_, reject) => 
-        setTimeout(() => reject(new Error("MongoDB connection timeout")), MONGO_TIMEOUT)
-      )
-    ]);
+    const client = await withMongoTimeout(clientPromise, MONGO_TIMEOUT, "MongoDB connection");
     const db = client.db(DB_NAME);
     const result = await db.collection(COLLECTION_NAME).insertOne({
       ...project,
@@ -106,12 +94,7 @@ export async function addProject(project: Omit<CustomProject, "id" | "_id">) {
 
 export async function updateProject(id: string, project: Omit<CustomProject, "id" | "_id">) {
   try {
-    const client = await Promise.race([
-      clientPromise,
-      new Promise<never>((_, reject) => 
-        setTimeout(() => reject(new Error("MongoDB connection timeout")), MONGO_TIMEOUT)
-      )
-    ]);
+    const client = await withMongoTimeout(clientPromise, MONGO_TIMEOUT, "MongoDB connection");
     const db = client.db(DB_NAME);
     await db.collection(COLLECTION_NAME).updateOne(
       { _id: new ObjectId(id) },
@@ -128,12 +111,7 @@ export async function updateProject(id: string, project: Omit<CustomProject, "id
 
 export async function deleteProject(id: string) {
   try {
-    const client = await Promise.race([
-      clientPromise,
-      new Promise<never>((_, reject) => 
-        setTimeout(() => reject(new Error("MongoDB connection timeout")), MONGO_TIMEOUT)
-      )
-    ]);
+    const client = await withMongoTimeout(clientPromise, MONGO_TIMEOUT, "MongoDB connection");
     const db = client.db(DB_NAME);
     await db.collection(COLLECTION_NAME).deleteOne({ _id: new ObjectId(id) });
     revalidatePath("/");

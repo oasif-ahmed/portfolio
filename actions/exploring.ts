@@ -1,6 +1,6 @@
 "use server";
 
-import clientPromise from "@/lib/mongodb";
+import clientPromise, { isAbortError, withMongoTimeout } from "@/lib/mongodb";
 import { ObjectId } from "mongodb";
 import { connection } from "next/server";
 import { revalidatePath } from "next/cache";
@@ -15,7 +15,7 @@ export interface BookItem {
 
 const DB_NAME = "portfolio";
 const COLLECTION_NAME = "exploring_books";
-const TIMEOUT_MS = 5000;
+const TIMEOUT_MS = 15000;
 
 const FALLBACK_BOOKS: BookItem[] = [
   { id: "1", title: "Distributed Caching (Redis)", color: "#c9473b", order: 0 },
@@ -29,21 +29,12 @@ export async function getExploringBooks(): Promise<BookItem[]> {
   try {
     await connection();
 
-    const client = await Promise.race([
-      clientPromise,
-      new Promise<never>((_, reject) =>
-        setTimeout(() => reject(new Error("MongoDB timeout")), TIMEOUT_MS)
-      ),
-    ]);
-
-    if (!client) return FALLBACK_BOOKS;
+    const client = await withMongoTimeout(clientPromise, TIMEOUT_MS, "MongoDB connection");
 
     const db = client.db(DB_NAME);
     const books = await db
       .collection(COLLECTION_NAME)
-      .find({})
-      .sort({ order: 1, _id: 1 })
-      .toArray();
+      .find({}).sort({ order: 1, _id: 1 }).maxTimeMS(TIMEOUT_MS).toArray();
 
     if (!books || books.length === 0) {
       return FALLBACK_BOOKS;
@@ -56,7 +47,7 @@ export async function getExploringBooks(): Promise<BookItem[]> {
       order: typeof b.order === "number" ? b.order : index,
     }));
   } catch (e) {
-    if (process.env.NODE_ENV === "development") {
+    if (process.env.NODE_ENV === "development" && !isAbortError(e)) {
       console.warn("MongoDB exploring_books fetch failed, using fallback:", e);
     }
     return FALLBACK_BOOKS;
@@ -65,12 +56,7 @@ export async function getExploringBooks(): Promise<BookItem[]> {
 
 export async function reorderExploringBooks(orderedIds: string[]) {
   try {
-    const client = await Promise.race([
-      clientPromise,
-      new Promise<never>((_, reject) =>
-        setTimeout(() => reject(new Error("MongoDB timeout")), TIMEOUT_MS)
-      ),
-    ]);
+    const client = await withMongoTimeout(clientPromise, TIMEOUT_MS, "MongoDB connection");
     const db = client.db(DB_NAME);
     const operations = orderedIds.map((id, index) => ({
       updateOne: {
@@ -92,12 +78,7 @@ export async function reorderExploringBooks(orderedIds: string[]) {
 
 export async function addExploringBook(book: Omit<BookItem, "id" | "_id">) {
   try {
-    const client = await Promise.race([
-      clientPromise,
-      new Promise<never>((_, reject) =>
-        setTimeout(() => reject(new Error("MongoDB timeout")), TIMEOUT_MS)
-      ),
-    ]);
+    const client = await withMongoTimeout(clientPromise, TIMEOUT_MS, "MongoDB connection");
     const db = client.db(DB_NAME);
     const result = await db.collection(COLLECTION_NAME).insertOne({
       ...book,
@@ -114,12 +95,7 @@ export async function addExploringBook(book: Omit<BookItem, "id" | "_id">) {
 
 export async function updateExploringBook(id: string, book: Omit<BookItem, "id" | "_id">) {
   try {
-    const client = await Promise.race([
-      clientPromise,
-      new Promise<never>((_, reject) =>
-        setTimeout(() => reject(new Error("MongoDB timeout")), TIMEOUT_MS)
-      ),
-    ]);
+    const client = await withMongoTimeout(clientPromise, TIMEOUT_MS, "MongoDB connection");
     const db = client.db(DB_NAME);
     await db.collection(COLLECTION_NAME).updateOne(
       { _id: new ObjectId(id) },
@@ -136,12 +112,7 @@ export async function updateExploringBook(id: string, book: Omit<BookItem, "id" 
 
 export async function deleteExploringBook(id: string) {
   try {
-    const client = await Promise.race([
-      clientPromise,
-      new Promise<never>((_, reject) =>
-        setTimeout(() => reject(new Error("MongoDB timeout")), TIMEOUT_MS)
-      ),
-    ]);
+    const client = await withMongoTimeout(clientPromise, TIMEOUT_MS, "MongoDB connection");
     const db = client.db(DB_NAME);
     await db.collection(COLLECTION_NAME).deleteOne({ _id: new ObjectId(id) });
     revalidatePath("/");

@@ -1,6 +1,6 @@
 "use server";
 
-import clientPromise from "@/lib/mongodb";
+import clientPromise, { isAbortError, withMongoTimeout } from "@/lib/mongodb";
 import { ObjectId } from "mongodb";
 import { connection } from "next/server";
 import { revalidatePath } from "next/cache";
@@ -17,7 +17,7 @@ export interface SkillItem {
 
 const DB_NAME = "portfolio";
 const COLLECTION_NAME = "skills_v2";
-const TIMEOUT_MS = 5000;
+const TIMEOUT_MS = 15000;
 
 const FALLBACK_SKILLS: SkillItem[] = [
   // Languages
@@ -56,21 +56,12 @@ export async function getSkills(): Promise<SkillItem[]> {
   try {
     await connection();
 
-    const client = await Promise.race([
-      clientPromise,
-      new Promise<never>((_, reject) =>
-        setTimeout(() => reject(new Error("MongoDB connection timeout")), TIMEOUT_MS)
-      ),
-    ]);
-
-    if (!client) return FALLBACK_SKILLS;
+    const client = await withMongoTimeout(clientPromise, TIMEOUT_MS, "MongoDB connection");
 
     const db = client.db(DB_NAME);
     const skills = await db
       .collection(COLLECTION_NAME)
-      .find({})
-      .sort({ order: 1, _id: 1 })
-      .toArray();
+      .find({}).sort({ order: 1, _id: 1 }).maxTimeMS(TIMEOUT_MS).toArray();
 
     if (!skills || skills.length === 0) {
       return FALLBACK_SKILLS;
@@ -85,7 +76,7 @@ export async function getSkills(): Promise<SkillItem[]> {
       order: typeof s.order === "number" ? s.order : index,
     }));
   } catch (e) {
-    if (process.env.NODE_ENV === "development") {
+    if (process.env.NODE_ENV === "development" && !isAbortError(e)) {
       console.warn("MongoDB skills fetch failed, using fallback:", e);
     }
     return FALLBACK_SKILLS;
@@ -94,12 +85,7 @@ export async function getSkills(): Promise<SkillItem[]> {
 
 export async function reorderSkills(orderedIds: string[]) {
   try {
-    const client = await Promise.race([
-      clientPromise,
-      new Promise<never>((_, reject) =>
-        setTimeout(() => reject(new Error("MongoDB connection timeout")), TIMEOUT_MS)
-      ),
-    ]);
+    const client = await withMongoTimeout(clientPromise, TIMEOUT_MS, "MongoDB connection");
     const db = client.db(DB_NAME);
     const operations = orderedIds.map((id, index) => ({
       updateOne: {
@@ -121,12 +107,7 @@ export async function reorderSkills(orderedIds: string[]) {
 
 export async function addSkill(skill: Omit<SkillItem, "id" | "_id">) {
   try {
-    const client = await Promise.race([
-      clientPromise,
-      new Promise<never>((_, reject) =>
-        setTimeout(() => reject(new Error("MongoDB connection timeout")), TIMEOUT_MS)
-      ),
-    ]);
+    const client = await withMongoTimeout(clientPromise, TIMEOUT_MS, "MongoDB connection");
     const db = client.db(DB_NAME);
     const result = await db.collection(COLLECTION_NAME).insertOne({
       ...skill,
@@ -145,12 +126,7 @@ export async function addSkill(skill: Omit<SkillItem, "id" | "_id">) {
 
 export async function updateSkill(id: string, skill: Omit<SkillItem, "id" | "_id">) {
   try {
-    const client = await Promise.race([
-      clientPromise,
-      new Promise<never>((_, reject) =>
-        setTimeout(() => reject(new Error("MongoDB connection timeout")), TIMEOUT_MS)
-      ),
-    ]);
+    const client = await withMongoTimeout(clientPromise, TIMEOUT_MS, "MongoDB connection");
     const db = client.db(DB_NAME);
     await db.collection(COLLECTION_NAME).updateOne(
       { _id: new ObjectId(id) },
@@ -173,12 +149,7 @@ export async function updateSkill(id: string, skill: Omit<SkillItem, "id" | "_id
 
 export async function deleteSkill(id: string) {
   try {
-    const client = await Promise.race([
-      clientPromise,
-      new Promise<never>((_, reject) =>
-        setTimeout(() => reject(new Error("MongoDB connection timeout")), TIMEOUT_MS)
-      ),
-    ]);
+    const client = await withMongoTimeout(clientPromise, TIMEOUT_MS, "MongoDB connection");
     const db = client.db(DB_NAME);
     await db.collection(COLLECTION_NAME).deleteOne({ _id: new ObjectId(id) });
     revalidatePath("/");

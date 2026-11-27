@@ -1,6 +1,6 @@
 "use server";
 
-import clientPromise from "@/lib/mongodb";
+import clientPromise, { isAbortError, withMongoTimeout } from "@/lib/mongodb";
 import { ObjectId } from "mongodb";
 import { connection } from "next/server";
 import { revalidatePath } from "next/cache";
@@ -18,7 +18,7 @@ export interface CertificateItem {
 
 const DB_NAME = "portfolio";
 const COLLECTION_NAME = "certificates";
-const TIMEOUT_MS = 5000;
+const TIMEOUT_MS = 15000;
 
 const FALLBACK_CERTIFICATES: CertificateItem[] = [
   {
@@ -59,21 +59,12 @@ export async function getCertificates(): Promise<CertificateItem[]> {
   try {
     await connection();
 
-    const client = await Promise.race([
-      clientPromise,
-      new Promise<never>((_, reject) =>
-        setTimeout(() => reject(new Error("MongoDB timeout")), TIMEOUT_MS)
-      ),
-    ]);
-
-    if (!client) return FALLBACK_CERTIFICATES;
+    const client = await withMongoTimeout(clientPromise, TIMEOUT_MS, "MongoDB connection");
 
     const db = client.db(DB_NAME);
     const certs = await db
       .collection(COLLECTION_NAME)
-      .find({})
-      .sort({ order: 1, _id: 1 })
-      .toArray();
+      .find({}).sort({ order: 1, _id: 1 }).maxTimeMS(TIMEOUT_MS).toArray();
 
     return certs.map((c, index) => ({
       id: c._id.toString(),
@@ -85,7 +76,7 @@ export async function getCertificates(): Promise<CertificateItem[]> {
       order: typeof c.order === "number" ? c.order : index,
     }));
   } catch (error) {
-    if (process.env.NODE_ENV === "development") {
+    if (process.env.NODE_ENV === "development" && !isAbortError(error)) {
       console.warn("MongoDB certificates fetch failed or timed out:", error);
     }
     return FALLBACK_CERTIFICATES;
@@ -94,12 +85,7 @@ export async function getCertificates(): Promise<CertificateItem[]> {
 
 export async function reorderCertificates(orderedIds: string[]) {
   try {
-    const client = await Promise.race([
-      clientPromise,
-      new Promise<never>((_, reject) =>
-        setTimeout(() => reject(new Error("MongoDB timeout")), TIMEOUT_MS)
-      ),
-    ]);
+    const client = await withMongoTimeout(clientPromise, TIMEOUT_MS, "MongoDB connection");
     const db = client.db(DB_NAME);
     const operations = orderedIds.map((id, index) => ({
       updateOne: {
@@ -121,12 +107,7 @@ export async function reorderCertificates(orderedIds: string[]) {
 
 export async function addCertificate(cert: Omit<CertificateItem, "id" | "_id">) {
   try {
-    const client = await Promise.race([
-      clientPromise,
-      new Promise<never>((_, reject) =>
-        setTimeout(() => reject(new Error("MongoDB timeout")), TIMEOUT_MS)
-      ),
-    ]);
+    const client = await withMongoTimeout(clientPromise, TIMEOUT_MS, "MongoDB connection");
     const db = client.db(DB_NAME);
     const result = await db.collection(COLLECTION_NAME).insertOne({
       ...cert,
@@ -143,12 +124,7 @@ export async function addCertificate(cert: Omit<CertificateItem, "id" | "_id">) 
 
 export async function updateCertificate(id: string, cert: Omit<CertificateItem, "id" | "_id">) {
   try {
-    const client = await Promise.race([
-      clientPromise,
-      new Promise<never>((_, reject) =>
-        setTimeout(() => reject(new Error("MongoDB timeout")), TIMEOUT_MS)
-      ),
-    ]);
+    const client = await withMongoTimeout(clientPromise, TIMEOUT_MS, "MongoDB connection");
     const db = client.db(DB_NAME);
     await db.collection(COLLECTION_NAME).updateOne(
       { _id: new ObjectId(id) },
@@ -165,12 +141,7 @@ export async function updateCertificate(id: string, cert: Omit<CertificateItem, 
 
 export async function deleteCertificate(id: string) {
   try {
-    const client = await Promise.race([
-      clientPromise,
-      new Promise<never>((_, reject) =>
-        setTimeout(() => reject(new Error("MongoDB timeout")), TIMEOUT_MS)
-      ),
-    ]);
+    const client = await withMongoTimeout(clientPromise, TIMEOUT_MS, "MongoDB connection");
     const db = client.db(DB_NAME);
     await db.collection(COLLECTION_NAME).deleteOne({ _id: new ObjectId(id) });
     revalidatePath("/");

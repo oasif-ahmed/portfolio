@@ -1,6 +1,6 @@
 "use server";
 
-import clientPromise from "@/lib/mongodb";
+import clientPromise, { isAbortError, withMongoTimeout } from "@/lib/mongodb";
 import { ObjectId } from "mongodb";
 import { connection } from "next/server";
 import { revalidatePath } from "next/cache";
@@ -29,7 +29,7 @@ const DB_NAME = "portfolio";
 const EDU_COLLECTION = "education";
 const LANG_COLLECTION = "languages";
 const RESUME_COLLECTION = "resume";
-const TIMEOUT_MS = 5000;
+const TIMEOUT_MS = 15000;
 
 const FALLBACK_EDUCATION: EducationItem[] = [
   { id: "1", degree: "UX/UI Design Bootcamp", school: "Ironhack, Paris", start: "2025", end: "", circled: false, order: 0 },
@@ -49,14 +49,10 @@ const FALLBACK_RESUME_URL = "https://drive.google.com/file/d/1SanC7OU4l_TyOVYt4d
 export async function getEducation(): Promise<EducationItem[]> {
   try {
     await connection();
-    const client = await Promise.race([
-      clientPromise,
-      new Promise<never>((_, reject) => setTimeout(() => reject(new Error("Timeout")), TIMEOUT_MS)),
-    ]);
-    if (!client) return FALLBACK_EDUCATION;
+    const client = await withMongoTimeout(clientPromise, TIMEOUT_MS, "MongoDB connection");
 
     const db = client.db(DB_NAME);
-    const edus = await db.collection(EDU_COLLECTION).find({}).sort({ order: 1, _id: 1 }).toArray();
+    const edus = await withMongoTimeout(db.collection(EDU_COLLECTION).find({}).sort({ order: 1, _id: 1 }).maxTimeMS(TIMEOUT_MS).toArray(), TIMEOUT_MS, "MongoDB education query");
     if (!edus || edus.length === 0) return FALLBACK_EDUCATION;
 
     return edus.map((e, index) => ({
@@ -69,17 +65,14 @@ export async function getEducation(): Promise<EducationItem[]> {
       order: typeof e.order === "number" ? e.order : index,
     }));
   } catch (e) {
-    if (process.env.NODE_ENV === "development") console.warn("MongoDB education fetch failed:", e);
+    if (process.env.NODE_ENV === "development" && !isAbortError(e)) console.warn("MongoDB education fetch failed:", e);
     return FALLBACK_EDUCATION;
   }
 }
 
 export async function reorderEducation(orderedIds: string[]) {
   try {
-    const client = await Promise.race([
-      clientPromise,
-      new Promise<never>((_, reject) => setTimeout(() => reject(new Error("Timeout")), TIMEOUT_MS)),
-    ]);
+    const client = await withMongoTimeout(clientPromise, TIMEOUT_MS, "MongoDB connection");
     const db = client.db(DB_NAME);
     const operations = orderedIds.map((id, index) => ({
       updateOne: {
@@ -101,10 +94,7 @@ export async function reorderEducation(orderedIds: string[]) {
 
 export async function addEducation(item: Omit<EducationItem, "id" | "_id">) {
   try {
-    const client = await Promise.race([
-      clientPromise,
-      new Promise<never>((_, reject) => setTimeout(() => reject(new Error("Timeout")), TIMEOUT_MS)),
-    ]);
+    const client = await withMongoTimeout(clientPromise, TIMEOUT_MS, "MongoDB connection");
     const db = client.db(DB_NAME);
     const res = await db.collection(EDU_COLLECTION).insertOne({
       ...item,
@@ -120,10 +110,7 @@ export async function addEducation(item: Omit<EducationItem, "id" | "_id">) {
 
 export async function updateEducation(id: string, item: Omit<EducationItem, "id" | "_id">) {
   try {
-    const client = await Promise.race([
-      clientPromise,
-      new Promise<never>((_, reject) => setTimeout(() => reject(new Error("Timeout")), TIMEOUT_MS)),
-    ]);
+    const client = await withMongoTimeout(clientPromise, TIMEOUT_MS, "MongoDB connection");
     const db = client.db(DB_NAME);
     await db.collection(EDU_COLLECTION).updateOne({ _id: new ObjectId(id) }, { $set: item });
     revalidatePath("/");
@@ -136,10 +123,7 @@ export async function updateEducation(id: string, item: Omit<EducationItem, "id"
 
 export async function deleteEducation(id: string) {
   try {
-    const client = await Promise.race([
-      clientPromise,
-      new Promise<never>((_, reject) => setTimeout(() => reject(new Error("Timeout")), TIMEOUT_MS)),
-    ]);
+    const client = await withMongoTimeout(clientPromise, TIMEOUT_MS, "MongoDB connection");
     const db = client.db(DB_NAME);
     await db.collection(EDU_COLLECTION).deleteOne({ _id: new ObjectId(id) });
     revalidatePath("/");
@@ -153,14 +137,10 @@ export async function deleteEducation(id: string) {
 export async function getLanguages(): Promise<LanguageItem[]> {
   try {
     await connection();
-    const client = await Promise.race([
-      clientPromise,
-      new Promise<never>((_, reject) => setTimeout(() => reject(new Error("Timeout")), TIMEOUT_MS)),
-    ]);
-    if (!client) return FALLBACK_LANGUAGES;
+    const client = await withMongoTimeout(clientPromise, TIMEOUT_MS, "MongoDB connection");
 
     const db = client.db(DB_NAME);
-    const langs = await db.collection(LANG_COLLECTION).find({}).sort({ order: 1, _id: 1 }).toArray();
+    const langs = await withMongoTimeout(db.collection(LANG_COLLECTION).find({}).sort({ order: 1, _id: 1 }).maxTimeMS(TIMEOUT_MS).toArray(), TIMEOUT_MS, "MongoDB languages query");
     if (!langs || langs.length === 0) return FALLBACK_LANGUAGES;
 
     return langs.map((l, index) => ({
@@ -171,17 +151,14 @@ export async function getLanguages(): Promise<LanguageItem[]> {
       order: typeof l.order === "number" ? l.order : index,
     }));
   } catch (e) {
-    if (process.env.NODE_ENV === "development") console.warn("MongoDB languages fetch failed:", e);
+    if (process.env.NODE_ENV === "development" && !isAbortError(e)) console.warn("MongoDB languages fetch failed:", e);
     return FALLBACK_LANGUAGES;
   }
 }
 
 export async function reorderLanguages(orderedIds: string[]) {
   try {
-    const client = await Promise.race([
-      clientPromise,
-      new Promise<never>((_, reject) => setTimeout(() => reject(new Error("Timeout")), TIMEOUT_MS)),
-    ]);
+    const client = await withMongoTimeout(clientPromise, TIMEOUT_MS, "MongoDB connection");
     const db = client.db(DB_NAME);
     const operations = orderedIds.map((id, index) => ({
       updateOne: {
@@ -203,10 +180,7 @@ export async function reorderLanguages(orderedIds: string[]) {
 
 export async function addLanguage(item: Omit<LanguageItem, "id" | "_id">) {
   try {
-    const client = await Promise.race([
-      clientPromise,
-      new Promise<never>((_, reject) => setTimeout(() => reject(new Error("Timeout")), TIMEOUT_MS)),
-    ]);
+    const client = await withMongoTimeout(clientPromise, TIMEOUT_MS, "MongoDB connection");
     const db = client.db(DB_NAME);
     const res = await db.collection(LANG_COLLECTION).insertOne({
       ...item,
@@ -223,10 +197,7 @@ export async function addLanguage(item: Omit<LanguageItem, "id" | "_id">) {
 
 export async function updateLanguage(id: string, item: Omit<LanguageItem, "id" | "_id">) {
   try {
-    const client = await Promise.race([
-      clientPromise,
-      new Promise<never>((_, reject) => setTimeout(() => reject(new Error("Timeout")), TIMEOUT_MS)),
-    ]);
+    const client = await withMongoTimeout(clientPromise, TIMEOUT_MS, "MongoDB connection");
     const db = client.db(DB_NAME);
     await db.collection(LANG_COLLECTION).updateOne(
       { _id: new ObjectId(id) },
@@ -242,10 +213,7 @@ export async function updateLanguage(id: string, item: Omit<LanguageItem, "id" |
 
 export async function deleteLanguage(id: string) {
   try {
-    const client = await Promise.race([
-      clientPromise,
-      new Promise<never>((_, reject) => setTimeout(() => reject(new Error("Timeout")), TIMEOUT_MS)),
-    ]);
+    const client = await withMongoTimeout(clientPromise, TIMEOUT_MS, "MongoDB connection");
     const db = client.db(DB_NAME);
     await db.collection(LANG_COLLECTION).deleteOne({ _id: new ObjectId(id) });
     revalidatePath("/");
@@ -259,14 +227,14 @@ export async function deleteLanguage(id: string) {
 export async function getResumeUrl(): Promise<string> {
   try {
     await connection();
-    const client = await Promise.race([
-      clientPromise,
-      new Promise<never>((_, reject) => setTimeout(() => reject(new Error("Timeout")), TIMEOUT_MS)),
-    ]);
-    if (!client) return FALLBACK_RESUME_URL;
+    const client = await withMongoTimeout(clientPromise, TIMEOUT_MS, "MongoDB connection");
 
     const db = client.db(DB_NAME);
-    const doc = await db.collection(RESUME_COLLECTION).findOne({});
+    const doc = await withMongoTimeout(
+      db.collection(RESUME_COLLECTION).findOne({}, { maxTimeMS: TIMEOUT_MS }),
+      TIMEOUT_MS,
+      "MongoDB resume query"
+    );
     return doc?.url || FALLBACK_RESUME_URL;
   } catch (e) {
     return FALLBACK_RESUME_URL;
@@ -275,10 +243,7 @@ export async function getResumeUrl(): Promise<string> {
 
 export async function updateResumeUrl(url: string) {
   try {
-    const client = await Promise.race([
-      clientPromise,
-      new Promise<never>((_, reject) => setTimeout(() => reject(new Error("Timeout")), TIMEOUT_MS)),
-    ]);
+    const client = await withMongoTimeout(clientPromise, TIMEOUT_MS, "MongoDB connection");
     const db = client.db(DB_NAME);
     await db.collection(RESUME_COLLECTION).deleteMany({});
     await db.collection(RESUME_COLLECTION).insertOne({ url, updatedAt: new Date() });
