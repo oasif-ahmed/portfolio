@@ -2,8 +2,7 @@
 
 import clientPromise, { isAbortError, withMongoTimeout } from "@/lib/mongodb";
 import { ObjectId } from "mongodb";
-import { connection } from "next/server";
-import { revalidatePath } from "next/cache";
+import { cacheLife, cacheTag, revalidatePath } from "next/cache";
 
 export interface CustomProject {
   id?: string;
@@ -23,8 +22,10 @@ const COLLECTION_NAME = "projects";
 const MONGO_TIMEOUT = 15000;
 
 export async function getProjects() {
+  "use cache";
+  cacheLife("hours");
+  cacheTag("portfolio");
   try {
-    await connection();
 
     const client = await withMongoTimeout(clientPromise, MONGO_TIMEOUT, "MongoDB connection");
     const db = client.db(DB_NAME);

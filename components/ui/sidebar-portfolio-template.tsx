@@ -195,7 +195,7 @@ const DEFAULT_LABELS: SptLabels = {
   contactMe: "Contact Me",
   keySkills: "Key skills:",
   viewExperience: "View Experience",
-  downloadCv: "Get CV",
+  downloadCv: "Get Resume",
   all: "All",
 }
 

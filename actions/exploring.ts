@@ -2,8 +2,7 @@
 
 import clientPromise, { isAbortError, withMongoTimeout } from "@/lib/mongodb";
 import { ObjectId } from "mongodb";
-import { connection } from "next/server";
-import { revalidatePath } from "next/cache";
+import { cacheLife, cacheTag, revalidatePath } from "next/cache";
 
 export interface BookItem {
   id?: string;
@@ -26,8 +25,10 @@ const FALLBACK_BOOKS: BookItem[] = [
 ];
 
 export async function getExploringBooks(): Promise<BookItem[]> {
+  "use cache";
+  cacheLife("hours");
+  cacheTag("portfolio");
   try {
-    await connection();
 
     const client = await withMongoTimeout(clientPromise, TIMEOUT_MS, "MongoDB connection");
 

@@ -2,8 +2,7 @@
 
 import clientPromise, { isAbortError, withMongoTimeout } from "@/lib/mongodb";
 import { ObjectId } from "mongodb";
-import { connection } from "next/server";
-import { revalidatePath } from "next/cache";
+import { cacheLife, cacheTag, revalidatePath } from "next/cache";
 
 export interface CertificateItem {
   id?: string;
@@ -56,8 +55,10 @@ const FALLBACK_CERTIFICATES: CertificateItem[] = [
 ];
 
 export async function getCertificates(): Promise<CertificateItem[]> {
+  "use cache";
+  cacheLife("hours");
+  cacheTag("portfolio");
   try {
-    await connection();
 
     const client = await withMongoTimeout(clientPromise, TIMEOUT_MS, "MongoDB connection");
 

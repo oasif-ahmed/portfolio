@@ -2,8 +2,7 @@
 
 import clientPromise, { isAbortError, withMongoTimeout } from "@/lib/mongodb";
 import { ObjectId } from "mongodb";
-import { connection } from "next/server";
-import { revalidatePath } from "next/cache";
+import { cacheLife, cacheTag, revalidatePath } from "next/cache";
 
 export interface SkillItem {
   id?: string;
@@ -53,8 +52,10 @@ const FALLBACK_SKILLS: SkillItem[] = [
 ];
 
 export async function getSkills(): Promise<SkillItem[]> {
+  "use cache";
+  cacheLife("hours");
+  cacheTag("portfolio");
   try {
-    await connection();
 
     const client = await withMongoTimeout(clientPromise, TIMEOUT_MS, "MongoDB connection");
 

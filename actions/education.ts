@@ -2,8 +2,7 @@
 
 import clientPromise, { isAbortError, withMongoTimeout } from "@/lib/mongodb";
 import { ObjectId } from "mongodb";
-import { connection } from "next/server";
-import { revalidatePath } from "next/cache";
+import { cacheLife, cacheTag, revalidatePath } from "next/cache";
 
 export interface EducationItem {
   id?: string;
@@ -47,8 +46,10 @@ const FALLBACK_LANGUAGES: LanguageItem[] = [
 const FALLBACK_RESUME_URL = "https://drive.google.com/file/d/1SanC7OU4l_TyOVYt4dPlw4Xwr_GPYCVe/view?usp=drive_link";
 
 export async function getEducation(): Promise<EducationItem[]> {
+  "use cache";
+  cacheLife("hours");
+  cacheTag("portfolio");
   try {
-    await connection();
     const client = await withMongoTimeout(clientPromise, TIMEOUT_MS, "MongoDB connection");
 
     const db = client.db(DB_NAME);
@@ -135,8 +136,10 @@ export async function deleteEducation(id: string) {
 }
 
 export async function getLanguages(): Promise<LanguageItem[]> {
+  "use cache";
+  cacheLife("hours");
+  cacheTag("portfolio");
   try {
-    await connection();
     const client = await withMongoTimeout(clientPromise, TIMEOUT_MS, "MongoDB connection");
 
     const db = client.db(DB_NAME);
@@ -225,8 +228,10 @@ export async function deleteLanguage(id: string) {
 }
 
 export async function getResumeUrl(): Promise<string> {
+  "use cache";
+  cacheLife("hours");
+  cacheTag("portfolio");
   try {
-    await connection();
     const client = await withMongoTimeout(clientPromise, TIMEOUT_MS, "MongoDB connection");
 
     const db = client.db(DB_NAME);
