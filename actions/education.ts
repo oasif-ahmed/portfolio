@@ -2,7 +2,7 @@
 
 import clientPromise, { isAbortError, withMongoTimeout } from "@/lib/mongodb";
 import { ObjectId } from "mongodb";
-import { cacheLife, cacheTag, revalidatePath } from "next/cache";
+import { cacheLife, cacheTag, revalidatePath, updateTag } from "next/cache";
 
 export interface EducationItem {
   id?: string;
@@ -84,6 +84,7 @@ export async function reorderEducation(orderedIds: string[]) {
     if (operations.length > 0) {
       await db.collection(EDU_COLLECTION).bulkWrite(operations);
     }
+    updateTag("portfolio");
     revalidatePath("/");
     revalidatePath("/dashboard");
     return { success: true };
@@ -101,6 +102,7 @@ export async function addEducation(item: Omit<EducationItem, "id" | "_id">) {
       ...item,
       order: item.order ?? 99,
     });
+    updateTag("portfolio");
     revalidatePath("/");
     revalidatePath("/dashboard");
     return { success: true, id: res.insertedId.toString() };
@@ -114,6 +116,7 @@ export async function updateEducation(id: string, item: Omit<EducationItem, "id"
     const client = await withMongoTimeout(clientPromise, TIMEOUT_MS, "MongoDB connection");
     const db = client.db(DB_NAME);
     await db.collection(EDU_COLLECTION).updateOne({ _id: new ObjectId(id) }, { $set: item });
+    updateTag("portfolio");
     revalidatePath("/");
     revalidatePath("/dashboard");
     return { success: true };
@@ -127,6 +130,7 @@ export async function deleteEducation(id: string) {
     const client = await withMongoTimeout(clientPromise, TIMEOUT_MS, "MongoDB connection");
     const db = client.db(DB_NAME);
     await db.collection(EDU_COLLECTION).deleteOne({ _id: new ObjectId(id) });
+    updateTag("portfolio");
     revalidatePath("/");
     revalidatePath("/dashboard");
     return { success: true };
@@ -172,6 +176,7 @@ export async function reorderLanguages(orderedIds: string[]) {
     if (operations.length > 0) {
       await db.collection(LANG_COLLECTION).bulkWrite(operations);
     }
+    updateTag("portfolio");
     revalidatePath("/");
     revalidatePath("/dashboard");
     return { success: true };
@@ -190,6 +195,7 @@ export async function addLanguage(item: Omit<LanguageItem, "id" | "_id">) {
       value: Number(item.value) || 0.8,
       order: item.order ?? 99,
     });
+    updateTag("portfolio");
     revalidatePath("/");
     revalidatePath("/dashboard");
     return { success: true, id: res.insertedId.toString() };
@@ -206,6 +212,7 @@ export async function updateLanguage(id: string, item: Omit<LanguageItem, "id" |
       { _id: new ObjectId(id) },
       { $set: { ...item, value: Number(item.value) || 0.8 } }
     );
+    updateTag("portfolio");
     revalidatePath("/");
     revalidatePath("/dashboard");
     return { success: true };
@@ -219,6 +226,7 @@ export async function deleteLanguage(id: string) {
     const client = await withMongoTimeout(clientPromise, TIMEOUT_MS, "MongoDB connection");
     const db = client.db(DB_NAME);
     await db.collection(LANG_COLLECTION).deleteOne({ _id: new ObjectId(id) });
+    updateTag("portfolio");
     revalidatePath("/");
     revalidatePath("/dashboard");
     return { success: true };
@@ -252,6 +260,7 @@ export async function updateResumeUrl(url: string) {
     const db = client.db(DB_NAME);
     await db.collection(RESUME_COLLECTION).deleteMany({});
     await db.collection(RESUME_COLLECTION).insertOne({ url, updatedAt: new Date() });
+    updateTag("portfolio");
     revalidatePath("/");
     revalidatePath("/dashboard");
     return { success: true };
